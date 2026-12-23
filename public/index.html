@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Play · Solleam</title>
+  <meta name="description" content="Minimalist ad-free 2048 and Tetris mini-games." />
+  <meta name="color-scheme" content="light dark" />
+  <style>
+    :root {
+      --bg: #fdfdfd; --surface: #ffffff; --surface-2: #f1f3f6;
+      --fg: #1f2328; --muted: #656d76; --border: #e5e7eb;
+      --accent: #006cac; --accent-fg: #ffffff;
+    }
+    [data-theme="dark"] {
+      --bg: #161b26; --surface: #1e2536; --surface-2: #252e44;
+      --fg: #eaedf3; --muted: #9aa5b8; --border: #2e3852;
+      --accent: #ff7b1c; --accent-fg: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); line-height: 1.5; min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    .wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+    .hdr-left, .hdr-right { display: flex; align-items: center; gap: 8px; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;
+      color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .back:hover { color: var(--accent); border-color: var(--accent); }
+    .brand { font-size: 15px; font-weight: 600; }
+    .pill-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .pill-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tabs { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .score-box { display: flex; gap: 14px; }
+    .sc { background: var(--surface-2); padding: 6px 12px; border-radius: 10px; text-align: center; min-width: 76px; }
+    .sc small { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); }
+    .sc b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; }
+    .btn {
+      border: none; background: var(--accent); color: var(--accent-fg); font-weight: 600;
+      font-size: 13px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+    }
+    .board-2048 {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      background: var(--surface-2); padding: 10px; border-radius: 14px; touch-action: none;
+    }
+    .tile {
+      aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: clamp(18px, 5vw, 28px);
+      background: var(--surface); color: var(--fg); transition: transform .08s;
+    }
+    .t-0 { opacity: .45; }
+    .t-2 { background: #eee4da; color: #776e65; }
+    .t-4 { background: #ede0c8; color: #776e65; }
+    .t-8 { background: #f2b179; color: #fff; }
+    .t-16 { background: #f59563; color: #fff; }
+    .t-32 { background: #f67c5f; color: #fff; }
+    .t-64 { background: #f65e3b; color: #fff; }
+    .t-128 { background: #edcf72; color: #fff; }
+    .t-256 { background: #edcc61; color: #fff; }
+    .t-512 { background: #edc850; color: #fff; }
+    .t-1024, .t-2048 { background: #f2a33a; color: #fff; }
+    .tetris-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    canvas#tetris {
+      background: var(--surface-2); border-radius: 12px; border: 1px solid var(--border);
+      display: block; max-width: 100%;
+    }
+    .pad { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .pad button {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--fg);
+      border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer;
+    }
+    .tip { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; }
+    .hidden { display: none; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="hdr-left">
+        <a class="back" href="https://solleam.com/tools">← Solleam</a>
+        <span class="brand">play.solleam.com</span>
+      </div>
+      <div class="hdr-right">
+        <button class="pill-btn" id="lang-btn" type="button">EN</button>
+        <button class="pill-btn" id="theme-btn" type="button">◐</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <div class="hdr-left">
+        <button class="pill-btn active" id="tab-2048" type="button">2048</button>
+        <button class="pill-btn" id="tab-tetris" type="button" data-i18n="tetris">俄罗斯方块</button>
+      </div>
+    </div>
+
+    <section class="card" id="sec-2048">
+      <div class="hud">
+        <div class="score-box">
+          <div class="sc"><small data-i18n="score">分数</small><b id="s2048">0</b></div>
+          <div class="sc"><small data-i18n="best">最高</small><b id="b2048">0</b></div>
+        </div>
+        <button class="btn" id="new-2048" type="button" data-i18n="newGame">新局</button>
+      </div>
+      <div class="board-2048" id="board-2048"></div>
+      <div class="tip" data-i18n="tip2048">方向键 / WASD 或触屏滑动合并方块</div>
+    </section>
+
+    <section class="card hidden" id="sec-tetris">
+      <div class="hud">
+        <div class="score-box">
+          <div class="sc"><small data-i18n="score">分数</small><b id="stetris">0</b></div>
+          <div class="sc"><small data-i18n="best">最高</small><b id="btetris">0</b></div>
+        </div>
+        <button class="btn" id="new-tetris" type="button" data-i18n="newGame">新局</button>
+      </div>
+      <div class="tetris-wrap">
+        <canvas id="tetris" width="240" height="440"></canvas>
+        <div class="pad">
+          <button type="button" data-t="left">←</button>
+          <button type="button" data-t="rotate">↻</button>
+          <button type="button" data-t="down">↓</button>
+          <button type="button" data-t="right">→</button>
+          <button type="button" data-t="drop">⤓</button>
+        </div>
+      </div>
+      <div class="tip" data-i18n="tipTetris">方向键移动 / ↑ 旋转 / 空格直落</div>
+    </section>
+  </div>
+  <footer>Powered by <a href="https://solleam.com">Solleam</a> · Zero Ads, Pure Fun</footer>
+
+  <script>
+    const I18N = {
+      zh: { tetris: "俄罗斯方块", score: "分数", best: "最高", newGame: "新局", tip2048: "方向键 / WASD 或触屏滑动合并方块", tipTetris: "方向键移动 · ↑ 旋转 · 空格直落" },
+      en: { tetris: "Tetris", score: "Score", best: "Best", newGame: "New", tip2048: "Arrow keys / WASD or swipe to merge tiles", tipTetris: "Arrows move · Up rotate · Space hard drop" }
+    };
+    let lang = localStorage.getItem("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
+    let theme = localStorage.getItem("solleam-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    let activeGame = "2048";
+    const $ = id => document.getElementById(id);
+
+    const applyTheme = () => { document.documentElement.dataset.theme = theme; $("theme-btn").textContent = theme === "dark" ? "☀" : "☾"; };
+    const applyLang = () => {
+      $("lang-btn").textContent = lang === "zh" ? "EN" : "中";
+      document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = I18N[lang][el.dataset.i18n]; });
+    };
+    $("theme-btn").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("solleam-theme", theme); applyTheme(); };
+    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
+
+    // --- 2048 ---
+    let grid = [], score = 0, best2048 = Number(localStorage.getItem("solleam-2048-best") || 0);
+    function addTile() {
+      const empty = [];
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!grid[r][c]) empty.push([r, c]);
+      if (!empty.length) return;
+      const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    }
+    function render2048() {
+      $("s2048").textContent = score;
+      if (score > best2048) { best2048 = score; localStorage.setItem("solleam-2048-best", String(best2048)); }
+      $("b2048").textContent = best2048;
+      $("board-2048").innerHTML = grid.flat().map(v => `<div class="tile t-${v <= 2048 ? v : 2048}">${v || ""}</div>`).join("");
+    }
+    function init2048() {
+      grid = Array.from({ length: 4 }, () => [0,0,0,0]); score = 0; addTile(); addTile(); render2048();
+    }
+    function slide(row) {
+      const arr = row.filter(Boolean);
+      for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1); }
+      }
+      while (arr.length < 4) arr.push(0);
+      return arr;
+    }
+    function move2048(dir) {
+      const prev = JSON.stringify(grid);
+      if (dir === "left") grid = grid.map(slide);
+      else if (dir === "right") grid = grid.map(r => slide([...r].reverse()).reverse());
+      else if (dir === "up" || dir === "down") {
+        for (let c = 0; c < 4; c++) {
+          let col = [grid[0][c], grid[1][c], grid[2][c], grid[3][c]];
+          col = dir === "up" ? slide(col) : slide(col.reverse()).reverse();
+          for (let r = 0; r < 4; r++) grid[r][c] = col[r];
+        }
+      }
+      if (JSON.stringify(grid) !== prev) { addTile(); render2048(); }
+    }
+    let sx = 0, sy = 0;
+    $("board-2048").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; });
+    $("board-2048").addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      move2048(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+    });
+    $("new-2048").onclick = init2048;
+
+    // --- Tetris ---
+    const COLS = 10, ROWS = 18, SZ = 24;
+    const canvas = $("tetris"), ctx = canvas.getContext("2d");
+    canvas.width = COLS * SZ; canvas.height = ROWS * SZ;
+    const SHAPES = [
+      { m: [[1,1,1,1]], c: "#00a8e8" },
+      { m: [[1,1],[1,1]], c: "#f2a33a" },
+      { m: [[0,1,0],[1,1,1]], c: "#9b5de5" },
+      { m: [[1,0,0],[1,1,1]], c: "#006cac" },
+      { m: [[0,0,1],[1,1,1]], c: "#ff7b1c" },
+      { m: [[0,1,1],[1,1,0]], c: "#2ec4b6" },
+      { m: [[1,1,0],[0,1,1]], c: "#e63946" }
+    ];
+    let tBoard = [], cur = null, tScore = 0, bestT = Number(localStorage.getItem("solleam-tetris-best") || 0), tTimer = null;
+    function spawn() {
+      const s = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      cur = { m: s.m.map(r => [...r]), c: s.c, x: Math.floor((COLS - s.m[0].length) / 2), y: 0 };
+      if (collides(cur.m, cur.x, cur.y)) initTetris();
+    }
+    function collides(m, ox, oy) {
+      for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
+        if (!m[y][x]) continue;
+        const nx = ox + x, ny = oy + y;
+        if (nx < 0 || nx >= COLS || ny >= ROWS || (ny >= 0 && tBoard[ny][nx])) return true;
+      }
+      return false;
+    }
+    function merge() {
+      cur.m.forEach((r, y) => r.forEach((v, x) => { if (v && cur.y + y >= 0) tBoard[cur.y + y][cur.x + x] = cur.c; }));
+      let cleared = 0;
+      tBoard = tBoard.filter(r => { if (r.every(Boolean)) { cleared++; return false; } return true; });
+      while (tBoard.length < ROWS) tBoard.unshift(Array(COLS).fill(0));
+      if (cleared) {
+        tScore += [0, 100, 300, 500, 800][cleared];
+        $("stetris").textContent = tScore;
+        if (tScore > bestT) { bestT = tScore; localStorage.setItem("solleam-tetris-best", String(bestT)); }
+        $("btetris").textContent = bestT;
+      }
+      spawn();
+    }
+    function drawTetris() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      tBoard.forEach((r, y) => r.forEach((c, x) => { if (c) { ctx.fillStyle = c; ctx.fillRect(x*SZ+1, y*SZ+1, SZ-2, SZ-2); } }));
+      if (cur) cur.m.forEach((r, y) => r.forEach((v, x) => { if (v) { ctx.fillStyle = cur.c; ctx.fillRect((cur.x+x)*SZ+1, (cur.y+y)*SZ+1, SZ-2, SZ-2); } }));
+    }
+    function stepT() {
+      if (!cur) return;
+      if (!collides(cur.m, cur.x, cur.y + 1)) cur.y++;
+      else merge();
+      drawTetris();
+    }
+    function actT(a) {
+      if (!cur) return;
+      if (a === "left" && !collides(cur.m, cur.x - 1, cur.y)) cur.x--;
+      else if (a === "right" && !collides(cur.m, cur.x + 1, cur.y)) cur.x++;
+      else if (a === "down") stepT();
+      else if (a === "drop") { while (!collides(cur.m, cur.x, cur.y + 1)) cur.y++; merge(); }
+      else if (a === "rotate") {
+        const rot = cur.m[0].map((_, i) => cur.m.map(r => r[i]).reverse());
+        if (!collides(rot, cur.x, cur.y)) cur.m = rot;
+      }
+      drawTetris();
+    }
+    function initTetris() {
+      clearInterval(tTimer);
+      tBoard = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      tScore = 0; $("stetris").textContent = "0"; $("btetris").textContent = bestT;
+      spawn(); drawTetris();
+      tTimer = setInterval(() => { if (activeGame === "tetris") stepT(); }, 520);
+    }
+    $("new-tetris").onclick = initTetris;
+    document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => actT(b.dataset.t));
+
+    $("tab-2048").onclick = () => { activeGame = "2048"; $("tab-2048").classList.add("active"); $("tab-tetris").classList.remove("active"); $("sec-2048").classList.remove("hidden"); $("sec-tetris").classList.add("hidden"); };
+    $("tab-tetris").onclick = () => { activeGame = "tetris"; $("tab-tetris").classList.add("active"); $("tab-2048").classList.remove("active"); $("sec-tetris").classList.remove("hidden"); $("sec-2048").classList.add("hidden"); if (!cur) initTetris(); };
+
+    document.addEventListener("keydown", e => {
+      if (activeGame === "2048") {
+        const map = { ArrowLeft:"left", a:"left", ArrowRight:"right", d:"right", ArrowUp:"up", w:"up", ArrowDown:"down", s:"down" };
+        if (map[e.key]) { e.preventDefault(); move2048(map[e.key]); }
+      } else {
+        if (e.key === "ArrowLeft") { e.preventDefault(); actT("left"); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); actT("right"); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); actT("down"); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); actT("rotate"); }
+        else if (e.key === " ") { e.preventDefault(); actT("drop"); }
+      }
+    });
+
+    applyTheme(); applyLang(); init2048();
+  </script>
+</body>
+</html>
