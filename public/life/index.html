@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life · Solleam</title>
+  <meta name="description" content="Conway's Game of Life simulator with presets like Gosper Glider Gun, Pulsar, and Spaceship." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const t = localStorage.getItem("solleam-theme");
+      if (t === "dark" || t === "light") {
+        document.querySelector('meta[name="color-scheme"]').content = t;
+        document.documentElement.dataset.theme = t;
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fa; --surface: #ffffff; --fg: #1f2328; --muted: #656d76;
+      --border: #e2e8f0; --accent: #006cac; --canvas-bg: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f141f; --surface: #182032; --fg: #eaedf3; --muted: #9aa5b8;
+        --border: #28344e; --accent: #ff8c38; --canvas-bg: #090d16;
+      }
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f141f; --surface: #182032; --fg: #eaedf3; --muted: #9aa5b8;
+      --border: #28344e; --accent: #ff8c38; --canvas-bg: #090d16;
+    }
+    [data-theme="light"] { color-scheme: light; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; flex-direction: column;
+    }
+    .wrap { width: 100%; max-width: 980px; margin: 0 auto; padding: 18px 16px 32px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+      color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; text-decoration: none; cursor: pointer;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px;
+    }
+    .stats { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+    .stage { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--canvas-bg); box-shadow: 0 14px 36px rgba(0,0,0,.14); }
+    canvas#life { width: 100%; aspect-ratio: 16 / 10; display: block; cursor: crosshair; touch-action: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="grp">
+        <a class="pill" href="/">← Play Hub</a>
+        <span class="pill">Life · Play</span>
+      </div>
+      <div class="grp">
+        <button class="pill active" id="btn-play" type="button" data-i18n="pause">暂停</button>
+        <button class="pill" id="btn-step" type="button" data-i18n="step">单步</button>
+        <button class="pill" id="btn-rand" type="button" data-i18n="rand">随机</button>
+        <button class="pill" id="btn-clear" type="button" data-i18n="clear">清空</button>
+        <button class="pill" id="lang-btn" type="button">EN</button>
+        <button class="pill" id="theme-btn" type="button">◐</button>
+      </div>
+    </header>
+
+    <div class="bar">
+      <div class="grp">
+        <button class="pill" data-preset="gun" type="button" data-i18n="pGun">滑翔机枪</button>
+        <button class="pill" data-preset="pulsar" type="button" data-i18n="pPulsar">脉冲星</button>
+        <button class="pill" data-preset="rpent" type="button">R-Pentomino</button>
+        <button class="pill" data-preset="ship" type="button" data-i18n="pShip">太空飞船</button>
+      </div>
+      <div class="grp">
+        <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+          <span data-i18n="speed">速度</span>
+          <input id="speed" type="range" min="1" max="30" value="12" style="width:84px;accent-color:var(--accent);" />
+        </label>
+        <span class="stats" id="stats">Gen 0 · Pop 0</span>
+      </div>
+    </div>
+
+    <div class="stage"><canvas id="life"></canvas></div>
+  </div>
+
+  <script>
+    const I18N = {
+      zh: { play: "运行", pause: "暂停", step: "单步", rand: "随机", clear: "清空", pGun: "滑翔机枪", pPulsar: "脉冲星", pShip: "太空飞船", speed: "速度" },
+      en: { play: "Play", pause: "Pause", step: "Step", rand: "Random", clear: "Clear", pGun: "Glider Gun", pPulsar: "Pulsar", pShip: "Spaceship", speed: "Speed" }
+    };
+    const PRESETS = {
+      gun: [[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]],
+      pulsar: [
+        [2,0],[3,0],[4,0],[8,0],[9,0],[10,0],[0,2],[5,2],[7,2],[12,2],[0,3],[5,3],[7,3],[12,3],[0,4],[5,4],[7,4],[12,4],
+        [2,5],[3,5],[4,5],[8,5],[9,5],[10,5],[2,7],[3,7],[4,7],[8,7],[9,7],[10,7],
+        [0,8],[5,8],[7,8],[12,8],[0,9],[5,9],[7,9],[12,9],[0,10],[5,10],[7,10],[12,10],[2,12],[3,12],[4,12],[8,12],[9,12],[10,12]
+      ],
+      rpent: [[1,0],[2,0],[0,1],[1,1],[1,2]],
+      ship: [[1,0],[4,0],[0,1],[0,2],[4,2],[0,3],[1,3],[2,3],[3,3]]
+    };
+    let lang = localStorage.getItem("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
+    let theme = localStorage.getItem("solleam-theme") || "";
+    const $ = id => document.getElementById(id);
+
+    const resolvedTheme = () => theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = theme || "";
+      document.querySelector('meta[name="color-scheme"]').content = theme || "light dark";
+      $("theme-btn").textContent = resolvedTheme() === "dark" ? "☀" : "☾";
+    };
+    const applyLang = () => {
+      $("lang-btn").textContent = lang === "zh" ? "EN" : "中";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.dataset.i18n;
+        if (k === "pause") el.textContent = running ? I18N[lang].pause : I18N[lang].play;
+        else if (I18N[lang][k]) el.textContent = I18N[lang][k];
+      });
+    };
+    $("theme-btn").onclick = () => {
+      const target = resolvedTheme() === "dark" ? "light" : "dark";
+      const sys = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      theme = target === sys ? "" : target;
+      if (theme) localStorage.setItem("solleam-theme", theme); else localStorage.removeItem("solleam-theme");
+      applyTheme();
+    };
+    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
+
+    const COLS = 88, ROWS = 55;
+    let cur = new Uint8Array(COLS * ROWS);
+    let nxt = new Uint8Array(COLS * ROWS);
+    let trail = new Float32Array(COLS * ROWS);
+    let gen = 0, running = true;
+    const cvs = $("life"), ctx = cvs.getContext("2d");
+
+    function loadPreset(name) {
+      cur.fill(0); trail.fill(0); gen = 0;
+      const pts = PRESETS[name];
+      const ox = name === "gun" ? 12 : Math.floor(COLS / 2) - (name === "pulsar" ? 6 : 2);
+      const oy = name === "gun" ? 12 : Math.floor(ROWS / 2) - (name === "pulsar" ? 6 : 2);
+      pts.forEach(([x, y]) => { if (ox+x < COLS && oy+y < ROWS) cur[(oy+y)*COLS + (ox+x)] = 1; });
+      draw();
+    }
+
+    function step() {
+      let pop = 0;
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = (x + dx + COLS) % COLS, ny = (y + dy + ROWS) % ROWS;
+          n += cur[ny * COLS + nx];
+        }
+        const i = y * COLS + x;
+        const alive = cur[i] ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0);
+        nxt[i] = alive;
+        if (alive) { pop++; trail[i] = 1; } else trail[i] *= 0.72;
+      }
+      [cur, nxt] = [nxt, cur];
+      gen++;
+      $("stats").textContent = `Gen ${gen} · Pop ${pop}`;
+    }
+
+    function draw() {
+      const rect = cvs.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cvs.width !== Math.round(rect.width * dpr) || cvs.height !== Math.round(rect.height * dpr)) {
+        cvs.width = Math.round(rect.width * dpr);
+        cvs.height = Math.round(rect.height * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const dark = resolvedTheme() === "dark";
+      ctx.fillStyle = dark ? "#090d16" : "#ffffff";
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      const cw = rect.width / COLS, ch = rect.height / ROWS;
+      ctx.strokeStyle = dark ? "rgba(255,255,255,0.045)" : "rgba(15,23,42,0.055)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x*cw, 0); ctx.lineTo(x*cw, rect.height); ctx.stroke(); }
+      for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y*ch); ctx.lineTo(rect.width, y*ch); ctx.stroke(); }
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        const i = y * COLS + x;
+        if (cur[i]) {
+          ctx.fillStyle = dark ? "#ff8c38" : "#006cac";
+          ctx.fillRect(x*cw + 1, y*ch + 1, Math.max(1, cw - 2), Math.max(1, ch - 2));
+        } else if (trail[i] > 0.08) {
+          ctx.fillStyle = dark ? `rgba(255,140,56,${trail[i] * 0.24})` : `rgba(0,108,172,${trail[i] * 0.2})`;
+          ctx.fillRect(x*cw + 1, y*ch + 1, Math.max(1, cw - 2), Math.max(1, ch - 2));
+        }
+      }
+    }
+
+    let drawing = false;
+    const toggleCell = e => {
+      const r = cvs.getBoundingClientRect();
+      const x = Math.floor((e.clientX - r.left) / r.width * COLS);
+      const y = Math.floor((e.clientY - r.top) / r.height * ROWS);
+      if (x >= 0 && x < COLS && y >= 0 && y < ROWS) { cur[y*COLS + x] = 1; trail[y*COLS + x] = 1; draw(); }
+    };
+    cvs.addEventListener("pointerdown", e => { drawing = true; toggleCell(e); });
+    cvs.addEventListener("pointermove", e => { if (drawing) toggleCell(e); });
+    window.addEventListener("pointerup", () => { drawing = false; });
+
+    $("btn-play").onclick = () => { running = !running; $("btn-play").classList.toggle("active", running); applyLang(); };
+    $("btn-step").onclick = () => { step(); draw(); };
+    $("btn-rand").onclick = () => { gen = 0; for (let i = 0; i < cur.length; i++) { cur[i] = Math.random() < 0.26 ? 1 : 0; trail[i] = cur[i]; } draw(); };
+    $("btn-clear").onclick = () => { cur.fill(0); trail.fill(0); gen = 0; $("stats").textContent = "Gen 0 · Pop 0"; draw(); };
+    document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => loadPreset(b.dataset.preset));
+
+    let last = 0;
+    function loop(ts) {
+      const interval = 1000 / Number($("speed").value);
+      if (running && ts - last >= interval) { last = ts; step(); draw(); }
+      requestAnimationFrame(loop);
+    }
+
+    applyTheme(); applyLang(); loadPreset("gun"); requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

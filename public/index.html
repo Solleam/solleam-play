@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Play · Solleam</title>
-  <meta name="description" content="Minimalist ad-free 2048, Tetris, Minesweeper, and Wordle mini-games." />
+  <meta name="description" content="Ad-free minimalist game & physics sandbox box: 2048, Tetris, Minesweeper, Wordle, Falling Sand, Game of Life, Maze, Typing Test, and 404 Runner." />
   <meta name="color-scheme" content="light dark" />
   <script>
     try {
@@ -18,294 +18,156 @@
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #fdfdfd; --surface: #ffffff; --surface-2: #f1f3f6;
+      --bg: #fdfdfd; --surface: #ffffff; --surface-2: #f4f6f9;
       --fg: #1f2328; --muted: #656d76; --border: #e5e7eb;
-      --accent: #006cac; --accent-fg: #ffffff; --accent-soft: rgba(0,108,172,.12);
-      --ok: #16a34a; --warn: #d97706; --danger: #dc2626;
+      --accent: #006cac; --accent-soft: rgba(0,108,172,.1);
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #161b26; --surface: #1e2536; --surface-2: #252e44;
-        --fg: #eaedf3; --muted: #9aa5b8; --border: #2e3852;
-        --accent: #ff7b1c; --accent-fg: #ffffff; --accent-soft: rgba(255,123,28,.16);
+        --bg: #101521; --surface: #182032; --surface-2: #202a40;
+        --fg: #eaedf3; --muted: #9aa5b8; --border: #2a3650;
+        --accent: #ff8c38; --accent-soft: rgba(255,140,56,.14);
       }
     }
     [data-theme="dark"] {
       color-scheme: dark;
-      --bg: #161b26; --surface: #1e2536; --surface-2: #252e44;
-      --fg: #eaedf3; --muted: #9aa5b8; --border: #2e3852;
-      --accent: #ff7b1c; --accent-fg: #ffffff; --accent-soft: rgba(255,123,28,.16);
+      --bg: #101521; --surface: #182032; --surface-2: #202a40;
+      --fg: #eaedf3; --muted: #9aa5b8; --border: #2a3650;
+      --accent: #ff8c38; --accent-soft: rgba(255,140,56,.14);
     }
     [data-theme="light"] { color-scheme: light; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--fg); line-height: 1.5; min-height: 100vh;
+      background: var(--bg); color: var(--fg); line-height: 1.55; min-height: 100vh;
       display: flex; flex-direction: column;
     }
-    .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
+    .wrap { width: 100%; max-width: 920px; margin: 0 auto; padding: 24px 18px 48px; flex: 1; }
     header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 16px; margin-bottom: 28px; border-bottom: 1px solid var(--border);
     }
-    .hdr-left, .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .back {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;
-      color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid var(--border);
+    .grp { display: flex; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+      color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 13px; text-decoration: none; cursor: pointer;
     }
-    .back:hover { color: var(--accent); border-color: var(--accent); }
-    .brand { font-size: 15px; font-weight: 600; }
-    .pill-btn {
-      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
-      border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .hero { margin-bottom: 24px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      position: relative; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; text-decoration: none; color: inherit;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
     }
-    .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .pill-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
-    .hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .score-box { display: flex; gap: 10px; flex-wrap: wrap; }
-    .sc { background: var(--surface-2); padding: 6px 12px; border-radius: 10px; text-align: center; min-width: 72px; }
-    .sc small { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); }
-    .sc b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; }
-    .btn {
-      border: none; background: var(--accent); color: var(--accent-fg); font-weight: 600;
-      font-size: 13px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+    .card:hover {
+      transform: translateY(-2px); border-color: var(--accent);
+      box-shadow: 0 12px 28px -12px rgba(0,0,0,.22);
     }
-    .btn.secondary { background: var(--surface-2); color: var(--fg); border: 1px solid var(--border); }
-    .btn.active-flag { background: var(--warn); color: #fff; border-color: var(--warn); }
-    .board-2048 {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-      background: var(--surface-2); padding: 10px; border-radius: 14px; touch-action: none;
+    .card-top { display: flex; align-items: center; justify-content: space-between; }
+    .emoji {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
     }
-    .tile {
-      aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: clamp(18px, 5vw, 28px);
-      background: var(--surface); color: var(--fg); transition: transform .08s;
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-2); color: var(--muted);
     }
-    .t-0 { opacity: .45; }
-    .t-2 { background: #eee4da; color: #776e65; }
-    .t-4 { background: #ede0c8; color: #776e65; }
-    .t-8 { background: #f2b179; color: #fff; }
-    .t-16 { background: #f59563; color: #fff; }
-    .t-32 { background: #f67c5f; color: #fff; }
-    .t-64 { background: #f65e3b; color: #fff; }
-    .t-128 { background: #edcf72; color: #fff; }
-    .t-256 { background: #edcc61; color: #fff; }
-    .t-512 { background: #edc850; color: #fff; }
-    .t-1024, .t-2048 { background: #f2a33a; color: #fff; }
-    .tetris-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    canvas#tetris {
-      background: var(--surface-2); border-radius: 12px; border: 1px solid var(--border);
-      display: block; max-width: 100%;
-    }
-    .pad { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-    .pad button {
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--fg);
-      border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer;
-    }
-
-    /* Minesweeper */
-    .mine-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .mine-grid-wrap { overflow-x: auto; display: flex; justify-content: center; }
-    .mine-grid {
-      display: grid; gap: 4px; background: var(--surface-2); padding: 8px; border-radius: 12px;
-      user-select: none; -webkit-user-select: none;
-    }
-    .m-cell {
-      width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--fg); font-weight: 800; font-size: 13px;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    .card h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .card p { font-size: 13px; color: var(--muted); line-height: 1.55; flex: 1; }
+    .card-foot {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px; color: var(--accent); font-weight: 600;
     }
-    .m-cell.open { background: var(--surface-2); border-color: transparent; cursor: default; }
-    .m-cell.mine { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .m-cell.flag { background: var(--accent-soft); border-color: var(--accent); }
-    .m-n1 { color: #2563eb; } .m-n2 { color: #16a34a; } .m-n3 { color: #dc2626; }
-    .m-n4 { color: #7c3aed; } .m-n5 { color: #b91c1c; } .m-n6 { color: #0891b2; }
-    .m-n7 { color: #374151; } .m-n8 { color: #6b7280; }
-    .status-banner {
-      text-align: center; font-size: 13px; font-weight: 600; min-height: 22px; margin-top: 10px; color: var(--accent);
-    }
-
-    /* Wordle */
-    .w-board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; max-width: 310px; margin: 0 auto 14px; }
-    .w-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .w-cell {
-      aspect-ratio: 1; border: 2px solid var(--border); border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px; font-weight: 800; text-transform: uppercase;
-      background: var(--bg); color: var(--fg);
-    }
-    .w-cell.filled { border-color: var(--muted); }
-    .w-cell.correct { background: #16a34a; border-color: #16a34a; color: #fff; }
-    .w-cell.present { background: #ca8a04; border-color: #ca8a04; color: #fff; }
-    .w-cell.absent { background: #4b5563; border-color: #4b5563; color: #fff; }
-    .w-kb { display: flex; flex-direction: column; gap: 6px; align-items: center; }
-    .w-kb-row { display: flex; gap: 4px; justify-content: center; width: 100%; }
-    .w-key {
-      flex: 1; max-width: 40px; height: 42px; border: none; border-radius: 7px;
-      background: var(--surface-2); color: var(--fg); font-weight: 700; font-size: 13px;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-    }
-    .w-key.wide { max-width: 64px; flex: 1.5; font-size: 11px; }
-    .w-key.correct { background: #16a34a; color: #fff; }
-    .w-key.present { background: #ca8a04; color: #fff; }
-    .w-key.absent { background: #4b5563; color: #fff; opacity: .7; }
-
-    .tip { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; }
-    .hidden { display: none; }
-    footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); padding: 18px; }
     footer a { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div class="hdr-left">
-        <a class="back" href="https://solleam.com/tools">← Solleam</a>
-        <span class="brand">play.solleam.com</span>
+      <div class="grp">
+        <a class="pill" href="https://solleam.com/tools">← Solleam</a>
+        <span class="pill">play.solleam.com</span>
       </div>
-      <div class="hdr-right">
-        <button class="pill-btn" id="lang-btn" type="button">EN</button>
-        <button class="pill-btn" id="theme-btn" type="button">◐</button>
+      <div class="grp">
+        <button class="pill" id="lang-btn" type="button">EN</button>
+        <button class="pill" id="theme-btn" type="button">◐</button>
       </div>
     </header>
 
-    <div class="tabs">
-      <button class="pill-btn active" data-tab="2048" type="button">2048</button>
-      <button class="pill-btn" data-tab="tetris" type="button" data-i18n="tetris">俄罗斯方块</button>
-      <button class="pill-btn" data-tab="mines" type="button" data-i18n="mines">扫雷</button>
-      <button class="pill-btn" data-tab="wordle" type="button" data-i18n="wordle">Wordle 猜词</button>
+    <div class="hero">
+      <h1 data-i18n="h1">极简游戏与彩蛋盒子</h1>
+      <p data-i18n="sub">零广告、纯浏览器本地运行。把所有摸鱼小游戏与物理沙盒收进一个干净的角落。</p>
     </div>
 
-    <!-- 2048 -->
-    <section class="card" id="sec-2048">
-      <div class="hud">
-        <div class="score-box">
-          <div class="sc"><small data-i18n="score">分数</small><b id="s2048">0</b></div>
-          <div class="sc"><small data-i18n="best">最高</small><b id="b2048">0</b></div>
-        </div>
-        <button class="btn" id="new-2048" type="button" data-i18n="newGame">新局</button>
-      </div>
-      <div class="board-2048" id="board-2048"></div>
-      <div class="tip" data-i18n="tip2048">方向键 / WASD 或触屏滑动合并方块</div>
-    </section>
-
-    <!-- TETRIS -->
-    <section class="card hidden" id="sec-tetris">
-      <div class="hud">
-        <div class="score-box">
-          <div class="sc"><small data-i18n="score">分数</small><b id="stetris">0</b></div>
-          <div class="sc"><small data-i18n="best">最高</small><b id="btetris">0</b></div>
-        </div>
-        <button class="btn" id="new-tetris" type="button" data-i18n="newGame">新局</button>
-      </div>
-      <div class="tetris-wrap">
-        <canvas id="tetris" width="240" height="432"></canvas>
-        <div class="pad">
-          <button type="button" data-t="left">←</button>
-          <button type="button" data-t="rotate">↻</button>
-          <button type="button" data-t="down">↓</button>
-          <button type="button" data-t="right">→</button>
-          <button type="button" data-t="drop">⤓</button>
-        </div>
-      </div>
-      <div class="tip" data-i18n="tipTetris">方向键移动 · ↑ 旋转 · 空格直落</div>
-    </section>
-
-    <!-- MINESWEEPER -->
-    <section class="card hidden" id="sec-mines">
-      <div class="hud">
-        <div class="score-box">
-          <div class="sc"><small data-i18n="minesLeft">剩余雷</small><b id="m-left">10</b></div>
-          <div class="sc"><small data-i18n="time">用时</small><b id="m-time">0s</b></div>
-        </div>
-        <div class="hdr-right">
-          <button class="btn secondary" id="m-flag-btn" type="button" data-i18n="flagMode">🚩 标旗: 关</button>
-          <button class="btn" id="new-mines" type="button" data-i18n="newGame">新局</button>
-        </div>
-      </div>
-      <div class="mine-controls">
-        <button class="pill-btn active" data-mdiff="easy" type="button" data-i18n="mEasy">初级 9×9</button>
-        <button class="pill-btn" data-mdiff="med" type="button" data-i18n="mMed">中级 12×12</button>
-        <button class="pill-btn" data-mdiff="hard" type="button" data-i18n="mHard">高级 15×15</button>
-      </div>
-      <div class="mine-grid-wrap"><div class="mine-grid" id="mine-grid"></div></div>
-      <div class="status-banner" id="mine-status"></div>
-      <div class="tip" data-i18n="tipMines">首击安全 · 左键翻开 · 右键或开启标旗模式插旗</div>
-    </section>
-
-    <!-- WORDLE -->
-    <section class="card hidden" id="sec-wordle">
-      <div class="hud">
-        <div class="score-box">
-          <div class="sc"><small data-i18n="wins">胜场</small><b id="w-wins">0</b></div>
-          <div class="sc"><small data-i18n="streak">连胜</small><b id="w-streak">0</b></div>
-        </div>
-        <div class="hdr-right">
-          <button class="pill-btn active" id="w-mode-daily" type="button" data-i18n="daily">每日一词</button>
-          <button class="pill-btn" id="w-mode-endless" type="button" data-i18n="endless">无限模式</button>
-          <button class="btn" id="new-wordle" type="button" data-i18n="newGame">新局</button>
-        </div>
-      </div>
-      <div class="w-board" id="w-board"></div>
-      <div class="status-banner" id="w-status"></div>
-      <div class="w-kb" id="w-kb"></div>
-      <div class="tip" data-i18n="tipWordle">输入 5 字母英文单词 · 绿=位置正确 · 黄=字母存在 · 灰=不存在</div>
-    </section>
+    <div class="grid" id="grid"></div>
   </div>
-  <footer>Powered by <a href="https://solleam.com">Solleam</a> · Zero Ads, Pure Fun</footer>
+  <footer>Powered by <a href="https://solleam.com">Solleam</a> · One Subdomain, Zero Ads</footer>
 
   <script>
-    const I18N = {
-      zh: {
-        tetris: "俄罗斯方块", mines: "扫雷", wordle: "Wordle 猜词",
-        score: "分数", best: "最高", newGame: "新局",
-        minesLeft: "剩余雷", time: "用时", flagMode: "🚩 标旗: 关", flagModeOn: "🚩 标旗: 开",
-        mEasy: "初级 9×9", mMed: "中级 12×12", mHard: "高级 15×15",
-        mWin: "🎉 排雷成功！", mLose: "💥 踩雷了，点击新局重试",
-        wins: "胜场", streak: "连胜", daily: "每日一词", endless: "无限模式",
-        wWin: "🎉 恭喜猜中！", wLose: "本局答案：", wShort: "请输入完整的 5 个字母",
-        tip2048: "方向键 / WASD 或触屏滑动合并方块",
-        tipTetris: "方向键移动 · ↑ 旋转 · 空格直落",
-        tipMines: "首击安全 · 左键翻开 · 右键或开启标旗模式插旗",
-        tipWordle: "输入 5 字母英文单词 · 绿=位置正确 · 黄=字母存在 · 灰=不存在"
+    const ITEMS = [
+      {
+        href: "/arcade/", emoji: "🎮", path: "/arcade",
+        zh: { title: "经典 4 合 1 街机", tag: "益智 · 消除", desc: "2048、俄罗斯方块、首击安全扫雷（初/中/高级）与 Wordle 每日一词合集。" },
+        en: { title: "4-in-1 Classic Arcade", tag: "Puzzle", desc: "2048, Tetris, safe-first-click Minesweeper, and daily Wordle in one minimalist tab." }
       },
-      en: {
-        tetris: "Tetris", mines: "Minesweeper", wordle: "Wordle",
-        score: "Score", best: "Best", newGame: "New",
-        minesLeft: "Mines", time: "Time", flagMode: "🚩 Flag: Off", flagModeOn: "🚩 Flag: On",
-        mEasy: "Easy 9×9", mMed: "Medium 12×12", mHard: "Hard 15×15",
-        mWin: "🎉 Board cleared!", mLose: "💥 Boom! Start a new game.",
-        wins: "Wins", streak: "Streak", daily: "Daily", endless: "Endless",
-        wWin: "🎉 Brilliant!", wLose: "Answer: ", wShort: "Enter a 5-letter word",
-        tip2048: "Arrow keys / WASD or swipe to merge tiles",
-        tipTetris: "Arrows move · Up rotate · Space hard drop",
-        tipMines: "Safe first click · Left click reveal · Right click or Flag mode to mark",
-        tipWordle: "Guess the 5-letter word · Green=spot on · Yellow=wrong spot · Gray=absent"
+      {
+        href: "/sand/", emoji: "⏳", path: "/sand",
+        zh: { title: "落沙物理沙盒", tag: "物理模拟", desc: "沙子、水、石头、木头、火、酸液、火药、石油与植物实时发生的像素化学反应。" },
+        en: { title: "Falling Sand Sandbox", tag: "Physics", desc: "Interactive cellular physics with sand, water, fire, acid, powder, oil, and plants." }
+      },
+      {
+        href: "/life/", emoji: "🧬", path: "/life",
+        zh: { title: "康威生命游戏", tag: "极客浪漫", desc: "经典细胞自动机演化模拟器，内置滑翔机枪、脉冲星、太空飞船等预设奇观。" },
+        en: { title: "Conway's Game of Life", tag: "Automata", desc: "Draw cells or launch presets like Gosper Glider Gun, Pulsar, and Spaceship." }
+      },
+      {
+        href: "/maze/", emoji: "🧩", path: "/maze",
+        zh: { title: "算法迷宫与寻路", tag: "算法可视化", desc: "DFS / Prim / Kruskal 迷宫实时生长，支持方向键闯关与 A* 最短路径演示。" },
+        en: { title: "Algorithmic Maze & A*", tag: "Algorithms", desc: "Watch DFS, Prim, or Kruskal carve a maze, play it, or run animated A* search." }
+      },
+      {
+        href: "/type/", emoji: "⌨️", path: "/type",
+        zh: { title: "极简打字测速", tag: "键入练习", desc: "Monkeytype 风格英文键入测试，实时统计 WPM、准确率与可分享成绩卡。" },
+        en: { title: "Minimalist Typing Test", tag: "Speed", desc: "Distraction-free WPM and accuracy typing test with instant session stats." }
+      },
+      {
+        href: "/404/", emoji: "👾", path: "/404",
+        zh: { title: "404 Bug 跑酷", tag: "隐藏彩蛋", desc: "躲避红色 404 Bug 的极简小恐龙跑酷，附带随机程序员冷笑话。" },
+        en: { title: "404 Bug Runner", tag: "Easter Egg", desc: "Endless pixel runner dodging red 404 bugs, paired with random geek jokes." }
       }
+    ];
+    const I18N = {
+      zh: { h1: "极简游戏与彩蛋盒子", sub: "零广告、纯浏览器本地运行。把所有摸鱼小游戏与物理沙盒收进一个干净的角落。" },
+      en: { h1: "Minimalist Arcade & Sandbox", sub: "Zero ads, 100% client-side. Every mini-game and physics toy gathered under one roof." }
     };
     let lang = localStorage.getItem("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
     let theme = localStorage.getItem("solleam-theme") || "";
-    let activeGame = "2048";
     const $ = id => document.getElementById(id);
 
     const resolvedTheme = () => theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const applyTheme = () => {
-      const cur = resolvedTheme();
       document.documentElement.dataset.theme = theme || "";
       document.querySelector('meta[name="color-scheme"]').content = theme || "light dark";
-      $("theme-btn").textContent = cur === "dark" ? "☀" : "☾";
+      $("theme-btn").textContent = resolvedTheme() === "dark" ? "☀" : "☾";
     };
-    const applyLang = () => {
+    const render = () => {
       $("lang-btn").textContent = lang === "zh" ? "EN" : "中";
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const k = el.dataset.i18n;
-        if (k === "flagMode") el.textContent = mFlagMode ? I18N[lang].flagModeOn : I18N[lang].flagMode;
-        else if (I18N[lang][k]) el.textContent = I18N[lang][k];
-      });
+      document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = I18N[lang][el.dataset.i18n]; });
+      $("grid").innerHTML = ITEMS.map(it => {
+        const t = it[lang];
+        return `<a class="card" href="${it.href}">
+          <div class="card-top"><span class="emoji">${it.emoji}</span><span class="tag">${t.tag}</span></div>
+          <h2>${t.title}</h2>
+          <p>${t.desc}</p>
+          <span class="card-foot">play.solleam.com${it.path} →</span>
+        </a>`;
+      }).join("");
     };
     $("theme-btn").onclick = () => {
       const target = resolvedTheme() === "dark" ? "light" : "dark";
@@ -314,358 +176,9 @@
       if (theme) localStorage.setItem("solleam-theme", theme); else localStorage.removeItem("solleam-theme");
       applyTheme();
     };
-    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
+    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); render(); };
 
-    // --- 2048 ---
-    let grid = [], score = 0, best2048 = Number(localStorage.getItem("solleam-2048-best") || 0);
-    function addTile() {
-      const empty = [];
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!grid[r][c]) empty.push([r, c]);
-      if (!empty.length) return;
-      const [r, c] = empty[Math.floor(Math.random() * empty.length)];
-      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
-    }
-    function render2048() {
-      $("s2048").textContent = score;
-      if (score > best2048) { best2048 = score; localStorage.setItem("solleam-2048-best", String(best2048)); }
-      $("b2048").textContent = best2048;
-      $("board-2048").innerHTML = grid.flat().map(v => `<div class="tile t-${v <= 2048 ? v : 2048}">${v || ""}</div>`).join("");
-    }
-    function init2048() { grid = Array.from({ length: 4 }, () => [0,0,0,0]); score = 0; addTile(); addTile(); render2048(); }
-    function slide(row) {
-      const arr = row.filter(Boolean);
-      for (let i = 0; i < arr.length - 1; i++) if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1); }
-      while (arr.length < 4) arr.push(0);
-      return arr;
-    }
-    function move2048(dir) {
-      const prev = JSON.stringify(grid);
-      if (dir === "left") grid = grid.map(slide);
-      else if (dir === "right") grid = grid.map(r => slide([...r].reverse()).reverse());
-      else {
-        for (let c = 0; c < 4; c++) {
-          let col = [grid[0][c], grid[1][c], grid[2][c], grid[3][c]];
-          col = dir === "up" ? slide(col) : slide(col.reverse()).reverse();
-          for (let r = 0; r < 4; r++) grid[r][c] = col[r];
-        }
-      }
-      if (JSON.stringify(grid) !== prev) { addTile(); render2048(); }
-    }
-    let sx = 0, sy = 0;
-    $("board-2048").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; });
-    $("board-2048").addEventListener("touchend", e => {
-      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-      move2048(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-    });
-    $("new-2048").onclick = init2048;
-
-    // --- Tetris ---
-    const COLS = 10, ROWS = 18, SZ = 24;
-    const canvas = $("tetris"), ctx = canvas.getContext("2d");
-    canvas.width = COLS * SZ; canvas.height = ROWS * SZ;
-    const SHAPES = [
-      { m: [[1,1,1,1]], c: "#00a8e8" }, { m: [[1,1],[1,1]], c: "#f2a33a" },
-      { m: [[0,1,0],[1,1,1]], c: "#9b5de5" }, { m: [[1,0,0],[1,1,1]], c: "#006cac" },
-      { m: [[0,0,1],[1,1,1]], c: "#ff7b1c" }, { m: [[0,1,1],[1,1,0]], c: "#2ec4b6" },
-      { m: [[1,1,0],[0,1,1]], c: "#e63946" }
-    ];
-    let tBoard = [], cur = null, tScore = 0, bestT = Number(localStorage.getItem("solleam-tetris-best") || 0), tTimer = null;
-    function spawn() {
-      const s = SHAPES[Math.floor(Math.random() * SHAPES.length)];
-      cur = { m: s.m.map(r => [...r]), c: s.c, x: Math.floor((COLS - s.m[0].length) / 2), y: 0 };
-      if (collides(cur.m, cur.x, cur.y)) initTetris();
-    }
-    function collides(m, ox, oy) {
-      for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
-        if (!m[y][x]) continue;
-        const nx = ox + x, ny = oy + y;
-        if (nx < 0 || nx >= COLS || ny >= ROWS || (ny >= 0 && tBoard[ny][nx])) return true;
-      }
-      return false;
-    }
-    function merge() {
-      cur.m.forEach((r, y) => r.forEach((v, x) => { if (v && cur.y + y >= 0) tBoard[cur.y + y][cur.x + x] = cur.c; }));
-      let cleared = 0;
-      tBoard = tBoard.filter(r => { if (r.every(Boolean)) { cleared++; return false; } return true; });
-      while (tBoard.length < ROWS) tBoard.unshift(Array(COLS).fill(0));
-      if (cleared) {
-        tScore += [0, 100, 300, 500, 800][cleared];
-        $("stetris").textContent = tScore;
-        if (tScore > bestT) { bestT = tScore; localStorage.setItem("solleam-tetris-best", String(bestT)); }
-        $("btetris").textContent = bestT;
-      }
-      spawn();
-    }
-    function drawTetris() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      tBoard.forEach((r, y) => r.forEach((c, x) => { if (c) { ctx.fillStyle = c; ctx.fillRect(x*SZ+1, y*SZ+1, SZ-2, SZ-2); } }));
-      if (cur) cur.m.forEach((r, y) => r.forEach((v, x) => { if (v) { ctx.fillStyle = cur.c; ctx.fillRect((cur.x+x)*SZ+1, (cur.y+y)*SZ+1, SZ-2, SZ-2); } }));
-    }
-    function stepT() { if (!cur) return; if (!collides(cur.m, cur.x, cur.y + 1)) cur.y++; else merge(); drawTetris(); }
-    function actT(a) {
-      if (!cur) return;
-      if (a === "left" && !collides(cur.m, cur.x - 1, cur.y)) cur.x--;
-      else if (a === "right" && !collides(cur.m, cur.x + 1, cur.y)) cur.x++;
-      else if (a === "down") stepT();
-      else if (a === "drop") { while (!collides(cur.m, cur.x, cur.y + 1)) cur.y++; merge(); }
-      else if (a === "rotate") {
-        const rot = cur.m[0].map((_, i) => cur.m.map(r => r[i]).reverse());
-        if (!collides(rot, cur.x, cur.y)) cur.m = rot;
-      }
-      drawTetris();
-    }
-    function initTetris() {
-      clearInterval(tTimer);
-      tBoard = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-      tScore = 0; $("stetris").textContent = "0"; $("btetris").textContent = bestT;
-      spawn(); drawTetris();
-      tTimer = setInterval(() => { if (activeGame === "tetris") stepT(); }, 520);
-    }
-    $("new-tetris").onclick = initTetris;
-    document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => actT(b.dataset.t));
-
-    // --- Minesweeper ---
-    const M_CONF = { easy: { n: 9, m: 10 }, med: { n: 12, m: 22 }, hard: { n: 15, m: 38 } };
-    let mDiff = "easy", mN = 9, mTotal = 10, mCells = [], mStarted = false, mOver = false, mFlagMode = false, mSec = 0, mTimer = null;
-    function initMines() {
-      clearInterval(mTimer); mSec = 0; $("m-time").textContent = "0s";
-      mN = M_CONF[mDiff].n; mTotal = M_CONF[mDiff].m;
-      mStarted = false; mOver = false; $("mine-status").textContent = "";
-      mCells = Array.from({ length: mN * mN }, () => ({ mine: false, open: false, flag: false, adj: 0 }));
-      $("m-left").textContent = mTotal;
-      renderMines();
-    }
-    function placeMines(safeIdx) {
-      const sr = Math.floor(safeIdx / mN), sc = safeIdx % mN;
-      const pool = [];
-      for (let i = 0; i < mN * mN; i++) {
-        const r = Math.floor(i / mN), c = i % mN;
-        if (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1) continue;
-        pool.push(i);
-      }
-      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      for (let k = 0; k < mTotal; k++) mCells[pool[k]].mine = true;
-      for (let r = 0; r < mN; r++) for (let c = 0; c < mN; c++) {
-        let cnt = 0;
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-          const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < mN && nc >= 0 && nc < mN && mCells[nr * mN + nc].mine) cnt++;
-        }
-        mCells[r * mN + c].adj = cnt;
-      }
-    }
-    function openMine(idx) {
-      if (mOver) return;
-      const cell = mCells[idx];
-      if (cell.open || cell.flag) return;
-      if (!mStarted) {
-        mStarted = true; placeMines(idx);
-        mTimer = setInterval(() => { mSec++; $("m-time").textContent = mSec + "s"; }, 1000);
-      }
-      if (cell.mine) {
-        mOver = true; clearInterval(mTimer);
-        mCells.forEach(c => { if (c.mine) c.open = true; });
-        $("mine-status").textContent = I18N[lang].mLose;
-        renderMines(); return;
-      }
-      const q = [idx];
-      while (q.length) {
-        const curIdx = q.pop();
-        const cc = mCells[curIdx];
-        if (cc.open || cc.flag) continue;
-        cc.open = true;
-        if (cc.adj === 0) {
-          const r = Math.floor(curIdx / mN), c = curIdx % mN;
-          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-            const nr = r + dr, nc = c + dc;
-            if (nr >= 0 && nr < mN && nc >= 0 && nc < mN) q.push(nr * mN + nc);
-          }
-        }
-      }
-      const unopened = mCells.filter(c => !c.open).length;
-      if (unopened === mTotal) {
-        mOver = true; clearInterval(mTimer);
-        $("mine-status").textContent = I18N[lang].mWin + " (" + mSec + "s)";
-      }
-      renderMines();
-    }
-    function toggleFlag(idx) {
-      if (mOver || mCells[idx].open) return;
-      mCells[idx].flag = !mCells[idx].flag;
-      $("m-left").textContent = mTotal - mCells.filter(c => c.flag).length;
-      renderMines();
-    }
-    function renderMines() {
-      const g = $("mine-grid");
-      g.style.gridTemplateColumns = `repeat(${mN}, 30px)`;
-      g.innerHTML = mCells.map((c, i) => {
-        let cls = "m-cell", txt = "";
-        if (c.open) {
-          cls += c.mine ? " mine" : " open";
-          txt = c.mine ? "💣" : (c.adj ? `<span class="m-n${c.adj}">${c.adj}</span>` : "");
-        } else if (c.flag) { cls += " flag"; txt = "🚩"; }
-        return `<button class="${cls}" data-mi="${i}" type="button">${txt}</button>`;
-      }).join("");
-      g.querySelectorAll(".m-cell").forEach(btn => {
-        const idx = Number(btn.dataset.mi);
-        btn.onclick = () => mFlagMode ? toggleFlag(idx) : openMine(idx);
-        btn.oncontextmenu = e => { e.preventDefault(); toggleFlag(idx); };
-      });
-    }
-    $("m-flag-btn").onclick = () => {
-      mFlagMode = !mFlagMode;
-      $("m-flag-btn").classList.toggle("active-flag", mFlagMode);
-      $("m-flag-btn").textContent = mFlagMode ? I18N[lang].flagModeOn : I18N[lang].flagMode;
-    };
-    $("new-mines").onclick = initMines;
-    document.querySelectorAll("[data-mdiff]").forEach(b => b.onclick = () => {
-      mDiff = b.dataset.mdiff;
-      document.querySelectorAll("[data-mdiff]").forEach(x => x.classList.toggle("active", x === b));
-      initMines();
-    });
-
-    // --- Wordle ---
-    const WORDS = [
-      "ABOUT","ABOVE","ACTOR","ACUTE","ADMIT","ADOPT","ADULT","AFTER","AGAIN","AGENT","AGREE","AHEAD","ALARM","ALBUM","ALERT","ALIKE","ALIVE","ALLOW","ALONE","ALONG",
-      "ALTER","AMONG","ANGER","ANGLE","ANGRY","APART","APPLE","APPLY","ARENA","ARGUE","ARISE","ARRAY","ASIDE","ASSET","AUDIO","AUDIT","AVOID","AWARD","AWARE","BADLY",
-      "BAKER","BASES","BASIC","BASIS","BEACH","BEGAN","BEGIN","BEGUN","BEING","BELOW","BENCH","BIRTH","BLACK","BLAME","BLIND","BLOCK","BLOOD","BOARD","BOOST","BOOTH",
-      "BOUND","BRAIN","BRAND","BREAD","BREAK","BREED","BRIEF","BRING","BROAD","BROKE","BROWN","BUILD","BUILT","BUYER","CABLE","CALIF","CARRY","CATCH","CAUSE","CHAIN",
-      "CHAIR","CHART","CHASE","CHEAP","CHECK","CHEST","CHIEF","CHILD","CHINA","CHOSE","CIVIL","CLAIM","CLASS","CLEAN","CLEAR","CLICK","CLOCK","CLOSE","COACH","COAST",
-      "COULD","COUNT","COURT","COVER","CRAFT","CRASH","CREAM","CRIME","CROSS","CROWD","CROWN","CURVE","CYCLE","DAILY","DANCE","DATED","DEALT","DEATH","DEBUT","DELAY",
-      "DEPTH","DOING","DOUBT","DOZEN","DRAFT","DRAMA","DRAWN","DREAM","DRESS","DRILL","DRINK","DRIVE","DROVE","DYING","EAGER","EARLY","EARTH","EIGHT","ELITE","EMPTY",
-      "ENEMY","ENJOY","ENTER","ENTRY","EQUAL","ERROR","EVENT","EVERY","EXACT","EXIST","EXTRA","FAITH","FALSE","FAULT","FIBER","FIELD","FIFTH","FIFTY","FIGHT","FINAL",
-      "FIRST","FIXED","FLASH","FLEET","FLOOR","FLUID","FOCUS","FORCE","FORTH","FORTY","FORUM","FOUND","FRAME","FRANK","FRAUD","FRESH","FRONT","FRUIT","FULLY","FUNNY",
-      "GIANT","GIVEN","GLASS","GLOBE","GOING","GRACE","GRADE","GRAND","GRANT","GRASS","GREAT","GREEN","GROSS","GROUP","GROWN","GUARD","GUESS","GUEST","GUIDE","HAPPY",
-      "HEART","HEAVY","HENCE","HORSE","HOTEL","HOUSE","HUMAN","IDEAL","IMAGE","INDEX","INNER","INPUT","ISSUE","JAPAN","JOINT","JUDGE","KNOWN","LABEL","LARGE","LASER",
-      "LATER","LAUGH","LAYER","LEARN","LEASE","LEAST","LEAVE","LEGAL","LEVEL","LIGHT","LIMIT","LINKS","LIVES","LOCAL","LOGIC","LOOSE","LOWER","LUCKY","LUNCH","MAGIC",
-      "MAJOR","MAKER","MARCH","MATCH","MAYBE","MAYOR","MEANT","MEDIA","METAL","MIGHT","MINOR","MINUS","MIXED","MODEL","MONEY","MONTH","MORAL","MOTOR","MOUNT","MOUSE",
-      "MOUTH","MOVIE","MUSIC","NEEDS","NEVER","NEWLY","NIGHT","NOISE","NORTH","NOTED","NOVEL","NURSE","OCCUR","OCEAN","OFFER","OFTEN","ORDER","OTHER","OUGHT","PAINT",
-      "PANEL","PAPER","PARTY","PEACE","PHASE","PHONE","PHOTO","PIECE","PILOT","PITCH","PLACE","PLAIN","PLANE","PLANT","PLATE","POINT","POUND","POWER","PRESS","PRICE",
-      "PRIDE","PRIME","PRINT","PRIOR","PRIZE","PROOF","PROUD","PROVE","QUEEN","QUICK","QUIET","QUITE","RADIO","RAISE","RANGE","RAPID","RATIO","REACH","REACT","READY",
-      "REFER","RIGHT","RIVAL","RIVER","ROBOT","ROUGH","ROUND","ROUTE","ROYAL","RURAL","SCALE","SCENE","SCOPE","SCORE","SENSE","SERVE","SEVEN","SHALL","SHAPE","SHARE",
-      "SHARP","SHEET","SHELF","SHELL","SHIFT","SHIRT","SHOCK","SHOOT","SHORT","SHOWN","SIGHT","SINCE","SIXTH","SIXTY","SIZED","SKILL","SLEEP","SLIDE","SMALL","SMART",
-      "SMILE","SMITH","SMOKE","SOLID","SOLVE","SORRY","SOUND","SOUTH","SPACE","SPARE","SPEAK","SPEED","SPEND","SPENT","SPLIT","SPOKE","SPORT","STAFF","STAGE","STAKE",
-      "STAND","START","STATE","STEAM","STEEL","STICK","STILL","STOCK","STONE","STOOD","STORE","STORM","STORY","STRIP","STUCK","STUDY","STUFF","STYLE","SUGAR","SUITE",
-      "SUPER","SWEET","TABLE","TAKEN","TASTE","TAXES","TEACH","TEETH","THANK","THEFT","THEIR","THEME","THERE","THESE","THICK","THING","THINK","THIRD","THOSE","THREE",
-      "THREW","THROW","TIGHT","TIMES","TIRED","TITLE","TODAY","TOPIC","TOTAL","TOUCH","TOUGH","TOWER","TRACK","TRADE","TRAIN","TREAT","TREND","TRIAL","TRIED","TRIES",
-      "TRUCK","TRULY","TRUST","TRUTH","TWICE","UNDER","UNDUE","UNION","UNITY","UNTIL","UPPER","UPSET","URBAN","USAGE","USUAL","VALID","VALUE","VIDEO","VIRUS","VISIT",
-      "VITAL","VOICE","WASTE","WATCH","WATER","WHEEL","WHERE","WHICH","WHILE","WHITE","WHOLE","WHOSE","WOMAN","WORLD","WORRY","WORSE","WORST","WORTH","WOULD","WOUND",
-      "WRITE","WRONG","WROTE","YIELD","YOUNG","YOUTH"
-    ];
-    let wMode = "daily", wSecret = "", wRows = [], wCur = "", wOver = false;
-    let wWins = Number(localStorage.getItem("solleam-w-wins") || 0);
-    let wStreak = Number(localStorage.getItem("solleam-w-streak") || 0);
-    const KB_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
-
-    function pickWord() {
-      if (wMode === "daily") {
-        const day = Math.floor(Date.now() / 86400000);
-        return WORDS[day % WORDS.length];
-      }
-      return WORDS[Math.floor(Math.random() * WORDS.length)];
-    }
-    function evalGuess(guess, secret) {
-      const res = Array(5).fill("absent"), left = secret.split("");
-      for (let i = 0; i < 5; i++) if (guess[i] === left[i]) { res[i] = "correct"; left[i] = null; }
-      for (let i = 0; i < 5; i++) if (res[i] !== "correct") {
-        const idx = left.indexOf(guess[i]);
-        if (idx !== -1) { res[i] = "present"; left[idx] = null; }
-      }
-      return res;
-    }
-    function initWordle() {
-      wSecret = pickWord(); wRows = []; wCur = ""; wOver = false;
-      $("w-status").textContent = ""; $("w-wins").textContent = wWins; $("w-streak").textContent = wStreak;
-      renderWordle();
-    }
-    function renderWordle() {
-      const kbState = {};
-      const prio = { absent: 1, present: 2, correct: 3 };
-      let html = "";
-      for (let r = 0; r < 6; r++) {
-        html += '<div class="w-row">';
-        const submitted = wRows[r];
-        for (let c = 0; c < 5; c++) {
-          if (submitted) {
-            const ch = submitted.word[c], st = submitted.states[c];
-            if (!kbState[ch] || prio[st] > prio[kbState[ch]]) kbState[ch] = st;
-            html += `<div class="w-cell ${st}">${ch}</div>`;
-          } else if (r === wRows.length) {
-            const ch = wCur[c] || "";
-            html += `<div class="w-cell ${ch ? "filled" : ""}">${ch}</div>`;
-          } else {
-            html += '<div class="w-cell"></div>';
-          }
-        }
-        html += "</div>";
-      }
-      $("w-board").innerHTML = html;
-      $("w-kb").innerHTML = KB_ROWS.map((row, ri) => {
-        const keys = row.split("").map(k => `<button class="w-key ${kbState[k] || ""}" data-wk="${k}" type="button">${k}</button>`).join("");
-        if (ri === 2) return `<div class="w-kb-row"><button class="w-key wide" data-wk="ENTER" type="button">ENTER</button>${keys}<button class="w-key wide" data-wk="BACK" type="button">⌫</button></div>`;
-        return `<div class="w-kb-row">${keys}</div>`;
-      }).join("");
-      $("w-kb").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => pressWordle(b.dataset.wk));
-    }
-    function pressWordle(key) {
-      if (wOver) return;
-      $("w-status").textContent = "";
-      if (key === "BACK") { wCur = wCur.slice(0, -1); renderWordle(); return; }
-      if (key === "ENTER") {
-        if (wCur.length < 5) { $("w-status").textContent = I18N[lang].wShort; return; }
-        const states = evalGuess(wCur, wSecret);
-        wRows.push({ word: wCur, states });
-        if (wCur === wSecret) {
-          wOver = true; wWins++; wStreak++;
-          localStorage.setItem("solleam-w-wins", String(wWins));
-          localStorage.setItem("solleam-w-streak", String(wStreak));
-          $("w-wins").textContent = wWins; $("w-streak").textContent = wStreak;
-          $("w-status").textContent = I18N[lang].wWin;
-        } else if (wRows.length >= 6) {
-          wOver = true; wStreak = 0;
-          localStorage.setItem("solleam-w-streak", "0");
-          $("w-streak").textContent = "0";
-          $("w-status").textContent = I18N[lang].wLose + wSecret;
-        }
-        wCur = ""; renderWordle(); return;
-      }
-      if (/^[A-Z]$/.test(key) && wCur.length < 5) { wCur += key; renderWordle(); }
-    }
-    $("w-mode-daily").onclick = () => { wMode = "daily"; $("w-mode-daily").classList.add("active"); $("w-mode-endless").classList.remove("active"); initWordle(); };
-    $("w-mode-endless").onclick = () => { wMode = "endless"; $("w-mode-endless").classList.add("active"); $("w-mode-daily").classList.remove("active"); initWordle(); };
-    $("new-wordle").onclick = initWordle;
-
-    // --- Tabs ---
-    document.querySelectorAll("[data-tab]").forEach(btn => {
-      btn.onclick = () => {
-        activeGame = btn.dataset.tab;
-        document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
-        ["2048", "tetris", "mines", "wordle"].forEach(g => $("sec-" + g).classList.toggle("hidden", g !== activeGame));
-        if (activeGame === "tetris" && !cur) initTetris();
-        if (activeGame === "mines" && !mCells.length) initMines();
-        if (activeGame === "wordle" && !wSecret) initWordle();
-      };
-    });
-
-    document.addEventListener("keydown", e => {
-      if (activeGame === "2048") {
-        const map = { ArrowLeft:"left", a:"left", ArrowRight:"right", d:"right", ArrowUp:"up", w:"up", ArrowDown:"down", s:"down" };
-        if (map[e.key]) { e.preventDefault(); move2048(map[e.key]); }
-      } else if (activeGame === "tetris") {
-        if (e.key === "ArrowLeft") { e.preventDefault(); actT("left"); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); actT("right"); }
-        else if (e.key === "ArrowDown") { e.preventDefault(); actT("down"); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); actT("rotate"); }
-        else if (e.key === " ") { e.preventDefault(); actT("drop"); }
-      } else if (activeGame === "wordle") {
-        if (e.key === "Enter") { e.preventDefault(); pressWordle("ENTER"); }
-        else if (e.key === "Backspace") { e.preventDefault(); pressWordle("BACK"); }
-        else if (/^[a-zA-Z]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) pressWordle(e.key.toUpperCase());
-      }
-    });
-
-    applyTheme(); applyLang(); init2048();
+    applyTheme(); render();
   </script>
 </body>
 </html>

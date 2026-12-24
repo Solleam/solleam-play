@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>404 · Solleam</title>
+  <meta name="description" content="Playable 404 easter-egg runner game and random geek jokes." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const t = localStorage.getItem("solleam-theme");
+      if (t === "dark" || t === "light") {
+        document.querySelector('meta[name="color-scheme"]').content = t;
+        document.documentElement.dataset.theme = t;
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fa; --surface: #ffffff; --fg: #1f2328; --muted: #656d76;
+      --border: #e2e8f0; --accent: #006cac;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f141f; --surface: #182032; --fg: #eaedf3; --muted: #9aa5b8;
+        --border: #28344e; --accent: #ff8c38;
+      }
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f141f; --surface: #182032; --fg: #eaedf3; --muted: #9aa5b8;
+      --border: #28344e; --accent: #ff8c38;
+    }
+    [data-theme="light"] { color-scheme: light; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; flex-direction: column;
+    }
+    .wrap { width: 100%; max-width: 780px; margin: 0 auto; padding: 20px 16px 40px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+      color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 13px; text-decoration: none; cursor: pointer;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .hero { text-align: center; padding: 14px 0 4px; }
+    .hero h1 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(54px, 12vw, 92px); font-weight: 900; color: var(--accent); line-height: 1; letter-spacing: -0.05em; }
+    .hero p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 14px 36px rgba(0,0,0,.08); }
+    canvas#game { width: 100%; height: 220px; display: block; border-radius: 12px; cursor: pointer; background: var(--bg); border: 1px solid var(--border); }
+    .hud { display: flex; justify-content: space-between; align-items: center; font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+    .joke-box { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .joke-box p { flex: 1; min-width: 220px; font-size: 13.5px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="grp">
+        <a class="pill" href="/">← Play Hub</a>
+        <span class="pill">404 · Play</span>
+      </div>
+      <div class="grp">
+        <a class="pill" href="https://solleam.com" data-i18n="home">回主站</a>
+        <button class="pill" id="lang-btn" type="button">EN</button>
+        <button class="pill" id="theme-btn" type="button">◐</button>
+      </div>
+    </header>
+
+    <div class="hero">
+      <h1>404</h1>
+      <p data-i18n="sub">你误入了一片不存在的边缘角落。既然来了，跳几个 Bug 再走吧。</p>
+    </div>
+
+    <div class="card">
+      <div class="hud">
+        <span id="state-txt" data-i18n="press">按空格或点击画布跳跃开始</span>
+        <span>SCORE <b id="sc">0</b> · BEST <b id="bs">0</b></span>
+      </div>
+      <canvas id="game" width="720" height="220"></canvas>
+    </div>
+
+    <div class="card joke-box">
+      <p id="joke-txt"></p>
+      <button class="pill" id="joke-btn" type="button" data-i18n="nextJoke">换一条冷笑话</button>
+    </div>
+
+    <div class="grp" style="justify-content:center;">
+      <a class="pill" href="https://radio.solleam.com">radio.solleam.com</a>
+      <a class="pill" href="https://sand.solleam.com">sand.solleam.com</a>
+      <a class="pill" href="https://clock.solleam.com">clock.solleam.com</a>
+      <a class="pill" href="https://garden.solleam.com">garden.solleam.com</a>
+      <a class="pill" href="https://play.solleam.com">play.solleam.com</a>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      zh: { home: "回主站", sub: "你误入了一片不存在的边缘角落。既然来了，跳几个 Bug 再走吧。", press: "按空格 / 点击画布跳跃开始", over: "撞到 Bug 了！按空格重开", running: "躲避红色的 404 Bug！", nextJoke: "换一条冷笑话" },
+      en: { home: "Home", sub: "You wandered into a missing edge route. Jump a few bugs while you're here.", press: "Press Space or tap canvas to start", over: "Hit a bug! Press Space to retry", running: "Jump over the red 404 bugs!", nextJoke: "Another joke" }
+    };
+    const JOKES = {
+      zh: [
+        "为什么程序员总是分不清万圣节和圣诞节？因为 Oct 31 == Dec 25。",
+        "有 10 种人：懂二进制的人，和不懂二进制的人。",
+        "我给服务器讲了一个 UDP 笑话，但我不知道它收到没有。",
+        "“本地明明能跑啊！”——人类历史上最昂贵的一句话。",
+        "修复一个 Bug 只需 5 分钟，找到它只需 5 小时，接受它是 Feature 只需 5 秒。",
+        "缓存失效、命名和差一错误，是计算机科学的两大难题。"
+      ],
+      en: [
+        "Why do programmers confuse Halloween and Christmas? Because Oct 31 == Dec 25.",
+        "There are 10 types of people: those who understand binary, and those who don't.",
+        "I'd tell you a UDP joke, but you might not get it.",
+        "A SQL query walks into a bar, sees two tables, and asks: 'Can I JOIN you?'",
+        "There are only two hard things in CS: cache invalidation, naming things, and off-by-one errors.",
+        "Weeks of coding can save you hours of planning."
+      ]
+    };
+    let lang = localStorage.getItem("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
+    let theme = localStorage.getItem("solleam-theme") || "";
+    const $ = id => document.getElementById(id);
+
+    const resolvedTheme = () => theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = theme || "";
+      document.querySelector('meta[name="color-scheme"]').content = theme || "light dark";
+      $("theme-btn").textContent = resolvedTheme() === "dark" ? "☀" : "☾";
+    };
+    let jokeIdx = 0;
+    const showJoke = () => { const list = JOKES[lang]; $("joke-txt").textContent = "💡 " + list[jokeIdx % list.length]; };
+    const applyLang = () => {
+      $("lang-btn").textContent = lang === "zh" ? "EN" : "中";
+      document.querySelectorAll("[data-i18n]").forEach(el => { if (I18N[lang][el.dataset.i18n]) el.textContent = I18N[lang][el.dataset.i18n]; });
+      showJoke();
+    };
+    $("theme-btn").onclick = () => {
+      const target = resolvedTheme() === "dark" ? "light" : "dark";
+      const sys = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      theme = target === sys ? "" : target;
+      if (theme) localStorage.setItem("solleam-theme", theme); else localStorage.removeItem("solleam-theme");
+      applyTheme();
+    };
+    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
+    $("joke-btn").onclick = () => { jokeIdx++; showJoke(); };
+
+    // --- 404 Bug Runner ---
+    const cvs = $("game"), ctx = cvs.getContext("2d");
+    const W = 720, H = 220, GROUND = 178;
+    let running = false, dead = false, score = 0, best = Number(localStorage.getItem("solleam-404-best") || 0);
+    let py = GROUND, vy = 0, speed = 5.4, bugs = [], spawnCd = 40;
+    $("bs").textContent = best;
+
+    function jump() {
+      if (!running || dead) {
+        running = true; dead = false; score = 0; speed = 5.4; bugs = []; py = GROUND; vy = 0; spawnCd = 45;
+        $("state-txt").textContent = I18N[lang].running;
+        return;
+      }
+      if (py >= GROUND - 1) vy = -12.6;
+    }
+
+    function loop() {
+      const dark = resolvedTheme() === "dark";
+      ctx.fillStyle = dark ? "#0b101b" : "#f8fafc";
+      ctx.fillRect(0, 0, W, H);
+
+      // Ground line
+      ctx.strokeStyle = dark ? "#334155" : "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, GROUND + 18); ctx.lineTo(W, GROUND + 18); ctx.stroke();
+
+      if (running && !dead) {
+        vy += 0.68; py += vy;
+        if (py > GROUND) { py = GROUND; vy = 0; }
+        spawnCd--;
+        if (spawnCd <= 0) {
+          const tall = Math.random() < 0.45 ? 36 : 24;
+          bugs.push({ x: W + 20, w: 22, h: tall });
+          spawnCd = 52 + Math.floor(Math.random() * 48);
+        }
+        speed = Math.min(11.5, speed + 0.0022);
+        score += 0.15;
+        const scInt = Math.floor(score);
+        $("sc").textContent = scInt;
+        if (scInt > best) { best = scInt; localStorage.setItem("solleam-404-best", String(best)); $("bs").textContent = best; }
+
+        bugs.forEach(b => b.x -= speed);
+        bugs = bugs.filter(b => b.x > -40);
+
+        for (const b of bugs) {
+          const px = 72, pw = 24, ph = 30;
+          if (px + pw - 4 > b.x && px + 4 < b.x + b.w && py + 18 > GROUND + 18 - b.h) {
+            dead = true; running = false;
+            $("state-txt").textContent = I18N[lang].over;
+          }
+        }
+      }
+
+      // Draw Player (minimalist Solleam bot)
+      ctx.fillStyle = dark ? "#ff8c38" : "#006cac";
+      ctx.beginPath();
+      ctx.roundRect(72, py - 12, 24, 30, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(86, py - 6, 5, 5);
+
+      // Draw 404 Bug obstacles
+      bugs.forEach(b => {
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.roundRect(b.x, GROUND + 18 - b.h, b.w, b.h, 5);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 9px monospace";
+        ctx.fillText("404", b.x + 2, GROUND + 18 - b.h + 12);
+      });
+
+      requestAnimationFrame(loop);
+    }
+
+    cvs.addEventListener("pointerdown", jump);
+    document.addEventListener("keydown", e => { if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); jump(); } });
+    applyTheme(); applyLang(); loop();
+  </script>
+</body>
+</html>
