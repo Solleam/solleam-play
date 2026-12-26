@@ -1,0 +1,20 @@
+# Solleam Play (play.solleam.com)
+
+> Ad-free, 100% client-side minimalist mini-games and physics sandboxes built by Solleam. 零广告、纯浏览器本地运行的极简小游戏与物理沙盒合集。
+
+## Overview / 简介
+Solleam Play bundles classic puzzle games, cellular physics simulations, algorithm visualizers, and a typing speed test under one clean domain. Every game runs locally in the browser with zero ads, zero logins, zero trackers, bilingual Chinese/English UI, and automatic Light/Dark mode.
+
+## Games & Sandboxes / 游戏与沙盒列表
+- [Classic 4-in-1 Arcade / 经典 4 合 1 街机](https://play.solleam.com/arcade/): 2048, Tetris (俄罗斯方块), safe-first-click Minesweeper (扫雷), and daily/endless Wordle (猜词).
+- [Falling Sand Physics Sandbox / 落沙物理沙盒](https://play.solleam.com/sand/): Interactive cellular-automata simulator featuring sand, water, stone, wood, fire, acid, gunpowder, oil, steam, and plants.
+- [Conway's Game of Life / 康威生命游戏](https://play.solleam.com/life/): Cellular automaton simulator with Gosper Glider Gun, Pulsar, R-Pentomino, and Spaceship presets.
+- [Algorithmic Maze Generator & A* Solver / 算法迷宫与寻路](https://play.solleam.com/maze/): Animated DFS, Randomized Prim, and Kruskal maze carving with playable mode and A* shortest-path visualization.
+- [Minimalist Typing Test / 极简打字测速](https://play.solleam.com/type/): Distraction-free English WPM and accuracy typing test inspired by Monkeytype.
+- [404 Bug Runner / 404 彩蛋跑酷](https://play.solleam.com/404/): Endless pixel runner dodging 404 bugs paired with programmer jokes.
+
+## Key Facts / 核心特性
+- Price: Free / 完全免费
+- Privacy: No server uploads, no analytics, high scores stored only in localStorage
+- Languages: Simplified Chinese (简体中文) & English
+- Parent site: https://solleam.com/tools/
